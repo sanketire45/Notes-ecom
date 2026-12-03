@@ -1,0 +1,46 @@
+# dev environment overrides — Jenkins updates image tags here after every build
+product:
+  image: 656022989575.dkr.ecr.us-east-2.amazonaws.com/ecom-product-category:v0.0.3
+  replicaCount: 2
+
+order:
+  image: 656022989575.dkr.ecr.us-east-2.amazonaws.com/ecom-order-service:v0.0.3
+  replicaCount: 2
+  sqsQueueUrl: "https://sqs.us-east-2.amazonaws.com/656022989575/order-events"
+
+eureka:
+  image: 656022989575.dkr.ecr.us-east-2.amazonaws.com/ecom-eureka-server:v0.0.3
+  replicaCount: 1
+
+frontend:
+  image: 656022989575.dkr.ecr.us-east-2.amazonaws.com/ecom-frontend:v0.0.3
+  replicaCount: 1
+
+ingress:
+  enabled: true
+  host: ""
+
+# Phase 3 #9: IRSA role ARNs (env-specific — prod account would have different ARNs)
+irsa:
+  productRoleArn:              "arn:aws:iam::656022989575:role/ecom-product-irsa"
+  orderRoleArn:                "arn:aws:iam::656022989575:role/ecom-order-irsa"
+  notificationWorkerRoleArn:   "arn:aws:iam::656022989575:role/ecom-notification-worker-irsa"
+
+notificationWorker:
+  image: 656022989575.dkr.ecr.us-east-2.amazonaws.com/ecom-notification-worker:v0.0.3
+  replicaCount: 1
+  sqsQueueUrl:  "https://sqs.us-east-2.amazonaws.com/656022989575/order-events"
+  keda:
+    enabled: true
+    maxReplicas: 5
+    queueLength: "5"
+
+# M2: OTel auto-instrumentation flag.
+# When true, each Spring Boot Deployment's pod template carries the annotation
+# `instrumentation.opentelemetry.io/inject-java: "ecom-java"`. On pod creation
+# the OTel Operator's mutating webhook adds an init container that drops the
+# Java agent into a shared volume and sets JAVA_TOOL_OPTIONS so the JVM
+# attaches it at startup. Zero source change, zero image rebuild.
+# Flip off and redeploy to disable instrumentation across the fleet quickly.
+tracing:
+  enabled: true

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Master Reference — Interview & CKA</title>
+<style>
+  :root{--bg:#ffffff;--fg:#111827;--fg2:#4b5563;--card:#f9fafb;--line:#e5e7eb}
+  @media(prefers-color-scheme:dark){:root{--bg:#0b0e14;--fg:#e7e9ee;--fg2:#9aa2b1;--card:#12161f;--line:#232a36}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.4;padding:26px 30px 40px}
+  header h1{font-size:21px;font-weight:500;margin:0 0 4px}
+  header p{font-size:13px;color:var(--fg2);margin:0 0 2px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px;font-size:12px;color:var(--fg2)}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  section{margin-top:20px;break-inside:avoid}
+  h2.zone{font-size:15px;font-weight:500;margin:0 0 9px;padding-left:9px;border-left:4px solid var(--a);display:flex;align-items:baseline;gap:8px}
+  h2.zone .n{font-size:11px;color:var(--fg2);font-weight:400}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--a);border-radius:8px;padding:8px 10px;break-inside:avoid}
+  .term{font-weight:500;font-size:12.5px}
+  .ess{font-size:11.5px;color:var(--fg2);margin-top:3px;line-height:1.35}
+  .scen .card{border-left-width:3px}
+  .scen .term{color:var(--fg)}
+  footer{margin-top:26px;font-size:11.5px;color:var(--fg2);border-top:1px solid var(--line);padding-top:12px}
+  @media print{body{padding:0 6mm}@page{size:A2 portrait;margin:8mm}.card{background:transparent}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kubernetes — the master reference</h1>
+  <p>Everything for a 2026 Dublin DevOps interview + CKA fundamentals · grounded in the ecommerce app (mysql · eureka · product · order)</p>
+  <p>Read a zone at a time. Each cell = one concept + its one-line essence. The two architecture posters are the spatial companions to this knowledge map.</p>
+</header>
+<div class="legend" id="legend"></div>
+<div id="root"></div>
+<footer id="foot"></footer>
+
+<script>
+const DATA=[
+ {t:"Foundations",c:"#6366f1",i:[
+  ["Cluster / Node / Namespace","Cluster = whole system; Node = machine where pods run; Namespace = logical group."],
+  ["Namespaced vs cluster-scoped","Pod/Deploy/Svc/CM/Secret/PVC are namespaced; Node/PV/StorageClass/Namespace are cluster-wide."],
+  ["API groups & apiVersion","core v1 vs apps/v1, batch/v1; group/version identifies each kind."],
+  ["CRD & Operators","CustomResourceDefinition extends the API; an Operator is a controller for a CRD."],
+  ["kubeconfig & contexts","clusters + users + contexts; kubectl config use-context switches target."],
+  ["Labels / selectors / annotations","Labels are queryable & wire objects together; annotations are non-identifying metadata."],
+  ["Pod lifecycle phases","Pending→Running→Succeeded/Failed/Unknown; container states Waiting/Running/Terminated."],
+  ["Image basics","Tag vs digest; imagePullPolicy IfNotPresent/Always/Never; never rely on :latest."],
+  ["Resource units","CPU millicores (1000m = 1 core, throttled); memory Mi/Gi (OOMKilled if exceeded)."],
+  ["Downward API","Expose pod name/namespace/labels/limits into the container as env or files."],
+ ]},
+ {t:"Control plane & etcd",c:"#2563eb",i:[
+  ["kube-apiserver","Stateless REST front door; the only component that reads/writes etcd (:6443)."],
+  ["etcd","Raft key-value store of ALL cluster state; odd members for quorum; back it up."],
+  ["kube-scheduler","Filters then scores nodes and writes nodeName; never starts containers."],
+  ["kube-controller-manager","Runs control loops (node, replicaset, deployment) toward desired state."],
+  ["cloud-controller-manager","Isolates cloud logic: load balancers, node lifecycle, routes."],
+  ["Reconciliation loop","Level-triggered controllers continuously drive current → declared desired state."],
+  ["Admission controllers & webhooks","Post-authz: mutate then validate objects before they hit etcd."],
+  ["kubectl apply flow","authN → authZ → admission → validation → etcd → controllers/scheduler → kubelet."],
+  ["Watch / informer","Components watch the API via long-lived streams, not polling."],
+  ["Static pods","Kubelet runs manifests straight from disk; bootstraps the control plane."],
+  ["etcd backup & restore","etcdctl snapshot save/restore — the disaster-recovery must-know."],
+  ["Control-plane HA & quorum","Multiple api-servers + etcd; tolerates only a minority failure."],
+ ]},
+ {t:"Node & runtime",c:"#0d9488",i:[
+  ["kubelet","Node agent turning PodSpecs into containers; reports status; can't schedule."],
+  ["kube-proxy","Programs iptables/IPVS rules implementing Service ClusterIP routing."],
+  ["Container runtime + CRI","containerd/CRI-O run containers via CRI gRPC; dockershim removed."],
+  ["CNI","Plugin giving each pod a routable IP; enforces the flat pod network."],
+  ["Node lease & eviction","Kubelet heartbeats via leases; node controller marks NotReady, evicts."],
+  ["Node-pressure eviction","Kubelet evicts pods on disk/memory pressure, by QoS order."],
+ ]},
+ {t:"Workload controllers",c:"#d97706",i:[
+  ["Pod","Smallest unit; co-scheduled containers sharing network/IPC/volumes; not rescheduled alone."],
+  ["ReplicaSet","Maintains replica count by selector; owns pods via ownerReference + pod-template-hash."],
+  ["Deployment","Manages ReplicaSets for declarative, versioned rollouts of stateless pods."],
+  ["Rollout strategies","RollingUpdate (maxSurge/maxUnavailable) vs Recreate (kill all then recreate)."],
+  ["Rollback & revisions","kubectl rollout undo reverts to the prior ReplicaSet; history is bounded."],
+  ["StatefulSet","Stable ordinal identity, ordered ops, per-pod PVCs kept on delete."],
+  ["DaemonSet","One pod per matching node; tolerates control-plane taints."],
+  ["Job","Runs pods to completion; completions / parallelism / backoffLimit."],
+  ["CronJob","Creates Jobs on a schedule; concurrencyPolicy governs overlaps."],
+  ["Init & sidecar containers","Init run sequentially to completion; restartPolicy:Always = native sidecar."],
+ ]},
+ {t:"Networking & DNS",c:"#db2777",i:[
+  ["Service types","ClusterIP/NodePort/LoadBalancer/ExternalName front dynamic pod endpoints; layered."],
+  ["Headless Service","clusterIP:None returns pod IPs via DNS for stateful discovery."],
+  ["Endpoints / EndpointSlice","The ready pod IP:ports behind a Service; slices scale better."],
+  ["Pod network model","Every pod a unique IP; all pods reach each other without NAT."],
+  ["CoreDNS & FQDN","svc.namespace.svc.cluster.local; short name resolves same-namespace only."],
+  ["ndots:5 & search domains","resolv.conf appends search domains; ndots causes slow external lookups."],
+  ["Ingress & controllers","L7 host/path routing; inert without a controller (one LB, many services)."],
+  ["Gateway API","Ingress successor; GatewayClass / Gateway / HTTPRoute role model."],
+  ["NetworkPolicy","Namespaced label-based pod firewall; default-allow until a policy selects the pod."],
+  ["externalTrafficPolicy","Local preserves the client source IP but skips cross-node hops."],
+  ["port vs targetPort vs nodePort","Service port → container targetPort; nodePort exposes on every node."],
+ ]},
+ {t:"Storage",c:"#16a34a",i:[
+  ["Ephemeral vs persistent","emptyDir dies with the pod; PV outlives pod restarts/reschedules."],
+  ["Volume vs volumeMount","Volume defines the source; mount attaches it at a container path."],
+  ["emptyDir / hostPath","Scratch, pod-scoped; hostPath mounts a node path (unsafe / non-portable)."],
+  ["PersistentVolume (PV)","Cluster storage resource; phases Available→Bound→Released/Failed."],
+  ["PersistentVolumeClaim (PVC)","Namespaced storage request; binds one-to-one to a PV."],
+  ["StorageClass & dynamic provisioning","Provisioner auto-creates a PV when a PVC references the class."],
+  ["CSI drivers","Out-of-tree pluggable backends; enable snapshots and expansion."],
+  ["accessModes","RWO (one node), ROX (many read), RWX (many write — needs NFS/EFS)."],
+  ["Reclaim policy","Retain keeps data on PVC delete; Delete destroys the backing storage."],
+  ["volumeBindingMode","WaitForFirstConsumer delays bind to avoid a zone mismatch."],
+  ["volumeClaimTemplates","StatefulSet mints stable per-replica PVCs kept across reschedule."],
+  ["subPath / projected volumes","Mount one key; projected merges secret/CM/token/downwardAPI."],
+ ]},
+ {t:"Config & Secrets",c:"#ca8a04",i:[
+  ["ConfigMap","Non-sensitive key-values as env or volume; volume mounts hot-update."],
+  ["Secret","base64-encoded (NOT encrypted); plaintext in etcd without at-rest encryption."],
+  ["Env vs volume injection","Volume-mounted values update live; env-injected need a pod restart."],
+  ["Encryption at rest","EncryptionConfiguration/KMS encrypts Secrets in etcd; re-encrypt existing."],
+  ["imagePullSecrets","Registry creds Secret on the pod/ServiceAccount to pull private images."],
+  ["Sealed vs External Secrets","Sealed encrypts for Git; External syncs from Vault/cloud Secrets Manager."],
+ ]},
+ {t:"Security & RBAC",c:"#dc2626",i:[
+  ["ServiceAccount & bound tokens","Pod identity; short-lived projected tokens replaced static Secrets (1.24+)."],
+  ["Authentication","x509 certs / OIDC / bootstrap / webhook; authN happens before RBAC authZ."],
+  ["Role & ClusterRole","Roles are namespaced; ClusterRoles cover cluster-wide/non-namespaced (nodes, PVs)."],
+  ["RoleBinding & ClusterRoleBinding","Bind subjects; RoleBinding→ClusterRole scopes it to one namespace."],
+  ["RBAC is additive","Subjects are users/groups/SAs; allow-only, there are no deny rules."],
+  ["SecurityContext","runAsNonRoot, readOnlyRootFilesystem, allowPrivilegeEscalation:false."],
+  ["Capabilities & privileged","Drop ALL, add only what's needed; privileged:true removes isolation."],
+  ["Pod Security Admission","Namespace-label privileged/baseline/restricted; replaced dead PSP."],
+  ["Certificates & rotation","kubeadm certs, CSR API, the 1-year expiry gotcha."],
+  ["Audit logging","api-server audit policy records who did what (compliance)."],
+  ["kubectl auth can-i","Test access fast; avoid wildcard and cluster-admin."],
+ ]},
+ {t:"Scheduling & reliability",c:"#7c3aed",i:[
+  ["nodeSelector vs node affinity","Exact-match hard rule vs required/preferred expressive operators."],
+  ["Pod affinity / anti-affinity","Co-locate or spread relative to other pods via topologyKey."],
+  ["Taints & tolerations","Taints repel; tolerations permit (they don't force) placement."],
+  ["Taint effects","NoExecute evicts running pods; NoSchedule/PreferNoSchedule affect scheduling only."],
+  ["topologySpreadConstraints","Even spread via maxSkew; DoNotSchedule vs ScheduleAnyway."],
+  ["Requests, limits & QoS","Requests schedule; CPU throttles, memory OOMKills; QoS sets eviction order."],
+  ["Probes","Readiness gates traffic; liveness restarts; startup guards slow boots."],
+  ["PodDisruptionBudget","Caps voluntary disruptions on drains; ignores node crashes."],
+  ["PriorityClass & preemption","Higher-priority pods evict lower-priority ones to schedule."],
+  ["Graceful termination & preStop","SIGTERM → grace → SIGKILL; preStop drains in-flight requests."],
+  ["HPA / VPA / KEDA","HPA scales replicas on metrics; VPA right-sizes; KEDA event-scales to zero."],
+ ]},
+ {t:"Observability & troubleshooting",c:"#0891b2",i:[
+  ["describe vs logs vs events","describe = spec+state+events; logs = stdout; events = cluster actions."],
+  ["get events --sort-by","Sort by lastTimestamp; events expire after ~1 hour."],
+  ["Pending diagnosis","Insufficient resources, taints, affinity, or unbound PV; read the events."],
+  ["ImagePullBackOff vs ErrImagePull","Bad tag/auth/rate-limit; BackOff is just the retry state."],
+  ["CrashLoopBackOff","Container repeatedly exits; kubelet backs off restarts exponentially."],
+  ["logs --previous / -c","--previous reads the crashed container; -c picks one in multi-container."],
+  ["OOMKilled (137)","Exceeded the memory limit; the kernel kills it, kubelet restarts."],
+  ["exec vs debug ephemeral","debug injects an ephemeral container for distroless/no-shell pods."],
+  ["metrics-server & top","Live CPU/mem; required for kubectl top and for HPA."],
+  ["Prometheus / Grafana / Loki","Scrape metrics; visualize dashboards; label-index logs."],
+  ["jsonpath & custom-columns","-o jsonpath / custom-columns for scripting and CKA speed."],
+ ]},
+ {t:"Production & EKS / ops",c:"#ea580c",i:[
+  ["IRSA / Pod Identity","Pod-level AWS IAM via an OIDC ServiceAccount; no shared node role."],
+  ["Node group types","Managed vs self-managed EC2 vs Fargate (no DaemonSets)."],
+  ["Cluster Autoscaler vs Karpenter","ASG-bound scaling vs just-in-time right-sized bin-packing."],
+  ["AWS Load Balancer Controller","ALB from Ingress, NLB from Service; IP vs instance target mode."],
+  ["EBS / EFS CSI","EBS single-AZ RWO with AZ affinity; EFS shared RWX."],
+  ["Upgrades & version skew","Control plane one minor first, then nodes, then addons."],
+  ["kubeadm upgrade / cordon-drain","Cordon stops scheduling; drain evicts respecting PDBs."],
+  ["Namespace + ResourceQuota + LimitRange","Tenant isolation; quota caps aggregate; LimitRange sets defaults."],
+  ["Helm","Templated manifests; versioned releases; --atomic rollback on failure."],
+  ["ArgoCD GitOps","Git is the source of truth; the controller self-heals drift."],
+  ["Blue-green vs canary","Full env swap (fast rollback) vs gradual traffic-percentage shift."],
+  ["Terraform / IaC","Provisions the cluster itself (Layer 1) beneath GitOps; spot for cost."],
+ ]},
+ {t:"Under the hood — the real mechanisms",c:"#0369a1",i:[
+  ["api-server pipeline","Every request: authenticate → RBAC → admission (mutate+validate) → write to etcd."],
+  ["etcd = store + doorbell","Stores objects and NOTIFIES on change; it never compares desired vs actual."],
+  ["Watch / informer","etcd pushes changes to the api-server, which streams them to clients — event-driven, no polling."],
+  ["Reconciliation = controllers","Controllers (not etcd) compare desired vs actual and act: Deployment→ReplicaSet→Pod."],
+  ["EndpointSlice","controller-manager watches pods and lists the Ready pod IPs behind each Service."],
+  ["kube-proxy builds iptables","Watches Services + EndpointSlices → writes kernel DNAT rules: Service IP → a random pod IP."],
+  ["Service IP is virtual","10.96.x.x belongs to no pod — it exists only as kube-proxy's rules on each node."],
+  ["Pod = ONE IP","All containers in a pod share one network (the pause container) → one IP, told apart by port."],
+  ["Object vs real pod","A Pod object in etcd mirrors a REAL pod on a node; status.podIP = the real assigned IP."],
+  ["Pull, not push","The api-server never pushes to pods; the kubelet WATCHES and pulls the pods for its node."],
+  ["Secret = base64","Encoding, not encryption — anyone with get-secret decodes it; protect with RBAC + KMS."],
+ ]},
+];
+const SC=[
+ ["Pod stuck Pending — diagnose","describe pod → Events: insufficient CPU/mem, taint w/o toleration, affinity/selector mismatch, or unbound PVC; check node capacity."],
+ ["CrashLoopBackOff — why is it dying?","logs --previous (and -c) for the crashed instance; exit code (137=OOM); describe for restart reason; verify command/config/dependency."],
+ ["Service returns nothing / connection refused","Selector must match pod labels → get endpoints (empty = readiness failing or bad selector); check targetPort, Ready, kube-proxy, then NetworkPolicy."],
+ ["kubectl drain hangs forever","A PodDisruptionBudget blocks eviction (minAvailable unmet), or bare/DaemonSet pods need --ignore-daemonsets/--force."],
+ ["PVC stuck Pending though a PV exists","Mismatch on accessModes/capacity/storageClassName; or WaitForFirstConsumer needs a scheduled pod; or no default StorageClass."],
+ ["Cluster-wide DNS failing — isolate it","nslookup from a pod; CoreDNS pods Running + logs; kube-dns Service/endpoints; rule out NetworkPolicy on :53 and ndots latency."],
+ ["Node dies — when do pods reschedule?","NotReady after missed leases (~40s), NoExecute taint, evict after tolerationSeconds (300s), reschedule if controller-managed (bare pods never)."],
+ ["HPA shows <unknown>, won't scale","metrics-server missing/unhealthy, or pods lack resource requests so utilization can't compute; verify kubectl top and requests."],
+];
+const root=document.getElementById('root');
+DATA.forEach(z=>{
+  const s=document.createElement('section');s.style.setProperty('--a',z.c);
+  s.innerHTML='<h2 class="zone">'+z.t+' <span class="n">'+z.i.length+' concepts</span></h2>';
+  const g=document.createElement('div');g.className='grid';
+  z.i.forEach(([term,ess])=>{const c=document.createElement('div');c.className='card';c.innerHTML='<div class="term">'+term+'</div><div class="ess">'+ess+'</div>';g.appendChild(c);});
+  s.appendChild(g);root.appendChild(s);
+});
+const ss=document.createElement('section');ss.className='scen';ss.style.setProperty('--a','#475569');
+ss.innerHTML='<h2 class="zone">Top interview scenarios <span class="n">symptom → diagnosis</span></h2>';
+const sg=document.createElement('div');sg.className='grid';sg.style.gridTemplateColumns='repeat(auto-fill,minmax(300px,1fr))';
+SC.forEach(([q,a])=>{const c=document.createElement('div');c.className='card';c.innerHTML='<div class="term">'+q+'</div><div class="ess">'+a+'</div>';sg.appendChild(c);});
+ss.appendChild(sg);root.appendChild(ss);
+// legend
+const leg=document.getElementById('legend');
+leg.innerHTML=DATA.map(z=>'<span><i class="dot" style="background:'+z.c+'"></i>'+z.t+'</span>').join('');
+document.getElementById('foot').textContent='Companion spatial views: "Kubernetes Architecture Poster" (single-node) and "…Multi-Node" (production/EKS). Total: '+(DATA.reduce((n,z)=>n+z.i.length,0))+' concepts + '+SC.length+' scenarios.';
+</script>
+</body>
+</html>

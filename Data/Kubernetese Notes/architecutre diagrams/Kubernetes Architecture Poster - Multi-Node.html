@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes — Complete Visual Flow Poster</title>
+<style>
+  body{margin:0;background:#ffffff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:26px 30px 44px;max-width:900px;margin:0 auto;}
+  h1{font-size:22px;font-weight:500;margin:0 0 4px}
+  header p{font-size:13px;color:#4b5563;margin:0 0 2px}
+  h2.sec{font-size:16px;font-weight:500;margin:30px 0 6px;padding-bottom:4px;border-bottom:2px solid #e5e7eb}
+  h2.sec span{font-size:12px;font-weight:400;color:#6b7280;margin-left:8px}
+  svg{width:100%;height:auto;display:block}
+  .t{font-size:14px;font-weight:500;fill:#1f2937}
+  .th{font-size:14px;font-weight:500;fill:#111827}
+  .ts{font-size:12px;font-weight:400;fill:#4b5563}
+  .c-blue rect{fill:#eff6ff;stroke:#2563eb;stroke-width:1.4}.c-blue text{fill:#1e3a8a}
+  .c-teal rect{fill:#f0fdfa;stroke:#0d9488;stroke-width:1.4}.c-teal text{fill:#134e4a}
+  .c-amber rect{fill:#fffbeb;stroke:#d97706;stroke-width:1.4}.c-amber text{fill:#92400e}
+  .c-green rect{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.4}.c-green text{fill:#14532d}
+  .c-coral rect{fill:#fff1f2;stroke:#e11d48;stroke-width:1.4}.c-coral text{fill:#881337}
+  .c-purple rect{fill:#faf5ff;stroke:#9333ea;stroke-width:1.4}.c-purple text{fill:#6b21a8}
+  .c-gray rect{fill:#f9fafb;stroke:#9ca3af;stroke-width:1.4}.c-gray text{fill:#374151}
+  .band{font-size:12.5px;color:#4b5563;line-height:1.5;margin:4px 0}
+  footer{margin-top:30px;font-size:11.5px;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:12px}
+  @media print{body{padding:0 6mm}@page{size:A2 portrait;margin:8mm}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kubernetes — the complete visual flow</h1>
+  <p>One poster, every flow: where things live → a request end-to-end → DNS &amp; service calls → how the control plane builds pods → storage → self-healing.</p>
+  <p>Traced on the ecommerce app (mysql · eureka · product · order). Read top to bottom; each diagram is one story.</p>
+</header>
+
+<h2 class="sec">1 · Where everything lives <span>the cluster (multi-node)</span></h2>
+<svg viewBox="0 0 680 330" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Multi-node cluster topology</title>
+<rect x="20" y="14" width="640" height="300" rx="10" fill="none" stroke="#b0b4bd" stroke-width="1.5"/>
+<text x="34" y="36" class="th">Cluster: ecom</text><text x="132" y="36" class="ts">3 nodes · one cluster</text>
+<rect x="32" y="46" width="196" height="252" rx="8" fill="none" stroke="#2563eb" stroke-width="1.5"/>
+<text x="42" y="66" class="t">control-plane node</text><text x="42" y="82" class="ts">tainted · brain only</text>
+<g class="c-blue"><rect x="42" y="90" width="176" height="24" rx="5"/><text class="ts" x="130" y="106" text-anchor="middle">api-server</text></g>
+<g class="c-blue"><rect x="42" y="120" width="176" height="24" rx="5"/><text class="ts" x="130" y="136" text-anchor="middle">etcd</text></g>
+<g class="c-blue"><rect x="42" y="150" width="176" height="24" rx="5"/><text class="ts" x="130" y="166" text-anchor="middle">scheduler</text></g>
+<g class="c-blue"><rect x="42" y="180" width="176" height="24" rx="5"/><text class="ts" x="130" y="196" text-anchor="middle">controller-manager</text></g>
+<g class="c-blue"><rect x="42" y="210" width="176" height="24" rx="5"/><text class="ts" x="130" y="226" text-anchor="middle">coredns</text></g>
+<text x="42" y="256" class="ts">no app pods (NoSchedule)</text>
+<rect x="242" y="46" width="196" height="252" rx="8" fill="none" stroke="#0d9488" stroke-width="1.5"/>
+<text x="252" y="66" class="t">worker-1</text><text x="252" y="82" class="ts">kubelet · kube-proxy</text>
+<g class="c-amber"><rect x="252" y="92" width="176" height="44" rx="6"/><text class="ts" x="340" y="112" text-anchor="middle">mysql</text><text class="ts" x="340" y="128" text-anchor="middle">+ PVC</text></g>
+<g class="c-amber"><rect x="252" y="146" width="176" height="44" rx="6"/><text class="ts" x="340" y="166" text-anchor="middle">product-category</text><text class="ts" x="340" y="182" text-anchor="middle">pod 1 of 2</text></g>
+<rect x="452" y="46" width="196" height="252" rx="8" fill="none" stroke="#0d9488" stroke-width="1.5"/>
+<text x="462" y="66" class="t">worker-2</text><text x="462" y="82" class="ts">kubelet · kube-proxy</text>
+<g class="c-amber"><rect x="462" y="92" width="176" height="44" rx="6"/><text class="ts" x="550" y="112" text-anchor="middle">eureka-server</text><text class="ts" x="550" y="128" text-anchor="middle">1 pod</text></g>
+<g class="c-amber"><rect x="462" y="146" width="176" height="44" rx="6"/><text class="ts" x="550" y="166" text-anchor="middle">product-category</text><text class="ts" x="550" y="182" text-anchor="middle">pod 2 of 2</text></g>
+<g class="c-amber"><rect x="462" y="200" width="176" height="44" rx="6"/><text class="ts" x="550" y="220" text-anchor="middle">order-service</text><text class="ts" x="550" y="236" text-anchor="middle">entry point</text></g>
+</svg>
+
+<h2 class="sec">2 · A request end-to-end <span>browser → order container → back</span></h2>
+<svg viewBox="0 0 680 470" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>External request flow</title>
+<defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-gray"><rect x="150" y="24" width="200" height="46" rx="7"/><text class="t" x="250" y="44" text-anchor="middle">Browser / frontend</text><text class="ts" x="250" y="61" text-anchor="middle">user places an order</text></g>
+<g class="c-coral"><rect x="150" y="98" width="200" height="46" rx="7"/><text class="t" x="250" y="118" text-anchor="middle">Route53 / external DNS</text><text class="ts" x="250" y="135" text-anchor="middle">domain → LoadBalancer IP</text></g>
+<g class="c-coral"><rect x="150" y="172" width="200" height="46" rx="7"/><text class="t" x="250" y="192" text-anchor="middle">Cloud LB + Ingress</text><text class="ts" x="250" y="209" text-anchor="middle">NLB + controller · L7 routing</text></g>
+<g class="c-coral"><rect x="150" y="246" width="200" height="46" rx="7"/><text class="t" x="250" y="266" text-anchor="middle">order-service Service</text><text class="ts" x="250" y="283" text-anchor="middle">ClusterIP · stable virtual IP</text></g>
+<g class="c-amber"><rect x="150" y="320" width="200" height="46" rx="7"/><text class="t" x="250" y="340" text-anchor="middle">order pod → container</text><text class="ts" x="250" y="357" text-anchor="middle">Tomcat :7878</text></g>
+<line x1="250" y1="70" x2="250" y2="98" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m2)"/>
+<line x1="250" y1="144" x2="250" y2="172" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m2)"/>
+<line x1="250" y1="218" x2="250" y2="246" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m2)"/>
+<line x1="250" y1="292" x2="250" y2="320" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m2)"/>
+<text x="372" y="58" class="ts">1. HTTPS to order.shop.com</text>
+<text x="372" y="132" class="ts">2. public name → LB IP</text>
+<text x="372" y="206" class="ts">3. routes into the cluster</text>
+<text x="372" y="280" class="ts">4. kube-proxy picks a ready pod</text>
+<text x="372" y="350" class="ts">5. your Spring code runs</text>
+<line x1="250" y1="366" x2="250" y2="388" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m2)"/>
+<g class="c-gray"><rect x="150" y="388" width="200" height="44" rx="7"/><text class="ts" x="250" y="407" text-anchor="middle">now it needs product + mysql →</text><text class="ts" x="250" y="423" text-anchor="middle">internal calls: next diagram</text></g>
+<text x="20" y="456" class="ts">6. the response returns along the same path, back up to the browser.</text>
+</svg>
+
+<h2 class="sec">3 · How services find &amp; call each other <span>DNS + Services + kube-proxy</span></h2>
+<svg viewBox="0 0 680 388" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>DNS resolution and internal service-to-service calls</title>
+<defs><marker id="m3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-amber"><rect x="20" y="150" width="112" height="92" rx="7"/><text class="t" x="76" y="192" text-anchor="middle">order pod</text><text class="ts" x="76" y="209" text-anchor="middle">the caller</text></g>
+<g class="c-coral"><rect x="158" y="58" width="118" height="54" rx="6"/><text class="ts" x="217" y="80" text-anchor="middle">CoreDNS</text><text class="ts" x="217" y="97" text-anchor="middle">10.96.0.10</text></g>
+<g class="c-coral"><rect x="300" y="58" width="128" height="54" rx="6"/><text class="ts" x="364" y="80" text-anchor="middle">product Service</text><text class="ts" x="364" y="97" text-anchor="middle">ClusterIP 10.96.32.46</text></g>
+<g class="c-teal"><rect x="452" y="58" width="96" height="54" rx="6"/><text class="ts" x="500" y="80" text-anchor="middle">kube-proxy</text><text class="ts" x="500" y="97" text-anchor="middle">iptables</text></g>
+<g class="c-amber"><rect x="568" y="58" width="96" height="54" rx="6"/><text class="ts" x="616" y="80" text-anchor="middle">product pods</text><text class="ts" x="616" y="97" text-anchor="middle">×2 balanced</text></g>
+<line x1="132" y1="168" x2="158" y2="98" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="276" y1="85" x2="300" y2="85" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="428" y1="85" x2="452" y2="85" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="548" y1="85" x2="568" y2="85" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<text x="284" y="48" class="ts">returns IP</text>
+<text x="452" y="48" class="ts">route</text>
+<text x="566" y="48" class="ts">pick pod</text>
+<g class="c-coral"><rect x="158" y="250" width="118" height="54" rx="6"/><text class="ts" x="217" y="272" text-anchor="middle">mysql Service</text><text class="ts" x="217" y="289" text-anchor="middle">10.96.109.133</text></g>
+<g class="c-amber"><rect x="300" y="250" width="110" height="54" rx="6"/><text class="ts" x="355" y="272" text-anchor="middle">mysql pod</text><text class="ts" x="355" y="289" text-anchor="middle">the DB</text></g>
+<g class="c-green"><rect x="434" y="250" width="110" height="54" rx="6"/><text class="ts" x="489" y="272" text-anchor="middle">/var/lib/mysql</text><text class="ts" x="489" y="289" text-anchor="middle">volumeMount</text></g>
+<g class="c-green"><rect x="568" y="250" width="96" height="54" rx="6"/><text class="ts" x="616" y="272" text-anchor="middle">PVC → PV</text><text class="ts" x="616" y="289" text-anchor="middle">disk (persists)</text></g>
+<line x1="132" y1="224" x2="158" y2="277" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="276" y1="277" x2="300" y2="277" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="410" y1="277" x2="434" y2="277" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<line x1="544" y1="277" x2="568" y2="277" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m3)"/>
+<text x="20" y="338" class="ts">Every pod's /etc/resolv.conf points at CoreDNS (10.96.0.10). Short name "product-category" resolves because search</text>
+<text x="20" y="356" class="ts">appends .default.svc.cluster.local. Two steps: DNS (name → Service IP), then kube-proxy routing (Service IP → a live pod).</text>
+</svg>
+
+<h2 class="sec">4 · How the control plane builds your pods <span>kubectl apply flow</span></h2>
+<svg viewBox="0 0 680 150" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>kubectl apply control-plane flow</title>
+<defs><marker id="m4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-blue"><rect x="20" y="40" width="92" height="52" rx="6"/><text class="ts" x="66" y="62" text-anchor="middle">1 kubectl</text><text class="ts" x="66" y="78" text-anchor="middle">you</text></g>
+<g class="c-blue"><rect x="132" y="40" width="92" height="52" rx="6"/><text class="ts" x="178" y="62" text-anchor="middle">2 api-server</text><text class="ts" x="178" y="78" text-anchor="middle">front door</text></g>
+<g class="c-blue"><rect x="244" y="40" width="92" height="52" rx="6"/><text class="ts" x="290" y="62" text-anchor="middle">3 etcd</text><text class="ts" x="290" y="78" text-anchor="middle">saved</text></g>
+<g class="c-blue"><rect x="356" y="40" width="92" height="52" rx="6"/><text class="ts" x="402" y="62" text-anchor="middle">4 controller</text><text class="ts" x="402" y="78" text-anchor="middle">wants N</text></g>
+<g class="c-blue"><rect x="468" y="40" width="92" height="52" rx="6"/><text class="ts" x="514" y="62" text-anchor="middle">5 scheduler</text><text class="ts" x="514" y="78" text-anchor="middle">picks node</text></g>
+<g class="c-blue"><rect x="580" y="40" width="92" height="52" rx="6"/><text class="ts" x="626" y="62" text-anchor="middle">6 kubelet</text><text class="ts" x="626" y="78" text-anchor="middle">→ Pod runs</text></g>
+<line x1="112" y1="66" x2="132" y2="66" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m4)"/>
+<line x1="224" y1="66" x2="244" y2="66" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m4)"/>
+<line x1="336" y1="66" x2="356" y2="66" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m4)"/>
+<line x1="448" y1="66" x2="468" y2="66" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m4)"/>
+<line x1="560" y1="66" x2="580" y2="66" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m4)"/>
+<text x="20" y="122" class="ts">Declarative: you post desired state to the api-server; controllers + scheduler + kubelet make reality match it.</text>
+</svg>
+
+<h2 class="sec">5 · How data survives <span>the storage chain</span></h2>
+<svg viewBox="0 0 680 140" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Storage chain</title>
+<defs><marker id="m5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-green"><rect x="24" y="34" width="126" height="52" rx="6"/><text class="ts" x="87" y="56" text-anchor="middle">Pod: mysql</text><text class="ts" x="87" y="72" text-anchor="middle">writes data</text></g>
+<g class="c-green"><rect x="192" y="34" width="126" height="52" rx="6"/><text class="ts" x="255" y="56" text-anchor="middle">PVC: mysql-pvc</text><text class="ts" x="255" y="72" text-anchor="middle">claim (namespaced)</text></g>
+<g class="c-green"><rect x="360" y="34" width="126" height="52" rx="6"/><text class="ts" x="423" y="56" text-anchor="middle">PV (auto)</text><text class="ts" x="423" y="72" text-anchor="middle">real volume (cluster)</text></g>
+<g class="c-green"><rect x="528" y="34" width="126" height="52" rx="6"/><text class="ts" x="591" y="56" text-anchor="middle">disk / EBS</text><text class="ts" x="591" y="72" text-anchor="middle">persists</text></g>
+<line x1="150" y1="60" x2="192" y2="60" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m5)"/>
+<line x1="318" y1="60" x2="360" y2="60" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m5)"/>
+<line x1="486" y1="60" x2="528" y2="60" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m5)"/>
+<text x="152" y="30" class="ts">mount /var/lib/mysql</text>
+<text x="322" y="30" class="ts">StorageClass binds</text>
+<text x="492" y="30" class="ts">backed by</text>
+<text x="24" y="118" class="ts">Pod dies → a new pod re-mounts the SAME PVC → same PV → data survives. kind: node disk · EKS: EBS/RDS.</text>
+</svg>
+
+<h2 class="sec">6 · How it heals itself <span>the reconciliation loop</span></h2>
+<svg viewBox="0 0 680 214" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Self-healing reconciliation loop</title>
+<defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-amber"><rect x="40" y="40" width="170" height="48" rx="7"/><text class="ts" x="125" y="60" text-anchor="middle">Deployment</text><text class="ts" x="125" y="77" text-anchor="middle">desired = 2 replicas</text></g>
+<g class="c-blue"><rect x="255" y="40" width="170" height="48" rx="7"/><text class="ts" x="340" y="60" text-anchor="middle">controller-manager</text><text class="ts" x="340" y="77" text-anchor="middle">compares desired vs actual</text></g>
+<g class="c-gray"><rect x="470" y="40" width="170" height="48" rx="7"/><text class="ts" x="555" y="60" text-anchor="middle">actual = 1</text><text class="ts" x="555" y="77" text-anchor="middle">a pod just died</text></g>
+<g class="c-blue"><rect x="255" y="140" width="170" height="48" rx="7"/><text class="ts" x="340" y="160" text-anchor="middle">creates a new pod</text><text class="ts" x="340" y="177" text-anchor="middle">actual → 2 again</text></g>
+<line x1="210" y1="64" x2="255" y2="64" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m6)"/>
+<line x1="425" y1="64" x2="470" y2="64" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m6)"/>
+<line x1="555" y1="88" x2="425" y2="150" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m6)"/>
+<line x1="340" y1="140" x2="340" y2="88" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#m6)"/>
+<text x="352" y="118" class="ts">loop forever</text>
+<text x="40" y="206" class="ts">This never stops — delete a pod and the controller recreates it in seconds. That is self-healing.</text>
+</svg>
+
+<h2 class="sec">7 · Reference <span>taints · storage mobility · EKS mapping</span></h2>
+<p class="band"><b>Why no app pods on the control-plane node?</b> It carries taint <code>node-role.kubernetes.io/control-plane:NoSchedule</code>. App pods have no matching toleration → the scheduler places them on workers only. Single-node kind removes this taint so pods can run there.</p>
+<p class="band"><b>Storage mobility:</b> kind local-path pins the pod to its node (PV = a folder on that node's disk). EKS EBS is a network volume that re-attaches to whichever node the pod lands on → the pod is mobile and data follows it. This is why prod DBs use EBS or managed RDS.</p>
+<p class="band"><b>Maps to EKS:</b> control-plane node → AWS-managed (invisible). Workers → EC2 managed node groups (autoscale). Images → ECR. Storage → EBS/RDS. Secrets → AWS Secrets Manager. External access → Service type LoadBalancer / Ingress + NLB + Route53.</p>
+<p class="band"><b>Cross-node networking:</b> the CNI gives every pod a cluster-wide IP, so a pod on worker-1 talks to one on worker-2 directly. Services + kube-proxy work cluster-wide — "mysql" resolves and routes the same wherever the pods live.</p>
+
+<h2 class="sec">8 · Under the hood — who does what (deploy → run → serve)</h2>
+<p class="band"><b>1. You apply.</b> you → kubectl → api-server (authenticate → RBAC → admission/validate) → writes the objects to etcd. etcd stores them and RINGS the doorbell. Nothing runs yet — you only saved the desired state (a wish).</p>
+<p class="band"><b>2. Controllers build the chain.</b> the api-server streams the change to everyone WATCHING. The deployment-controller sees "want 1, have 0" → makes a ReplicaSet; the replicaset-controller → makes a Pod object (still just a record, no node, no IP). The COMPARING is done by controllers — never by etcd.</p>
+<p class="band"><b>3. Scheduler places it.</b> the scheduler watches for pods with no node → filters/scores nodes (CPU, taints, affinity) → writes nodeName onto the pod.</p>
+<p class="band"><b>4. kubelet makes it real.</b> the kubelet on that node watches "pods for me" → tells containerd to pull + run the image → the CNI gives the pod ONE IP (via the pause container) → kubelet injects env from the ConfigMap/Secret and mounts the PVC → the app boots.</p>
+<p class="band"><b>5. Networking wires up.</b> app becomes Ready → the endpoints-controller adds its IP to the Service's EndpointSlice → kube-proxy writes the node's iptables (Service IP → this pod IP via DNAT) → CoreDNS can now resolve the Service name.</p>
+<p class="band"><b>6. Self-healing.</b> a pod dies → replicaset-controller sees "want 1, have 0" → makes a new pod (repeat 3–5). New IP → EndpointSlice + iptables update automatically. No human.</p>
+<p class="band"><b>Two rules to remember:</b> everyone WATCHES the api-server (event-driven, no polling), and the api-server NEVER pushes to pods — the kubelet pulls. etcd only stores + notifies; the controllers are the ones that compare desired-vs-actual and act.</p>
+<footer>Companion files in this folder: "Kubernetes Master Reference" (concept map), "Kubernetes Architecture Poster" (single-node), "Kubernetes Service Traffic Flow" (kube-proxy vs headless), and "Kubernetese Notes.md" (the story). Print this at A2 for the wall.</footer>
+</body>
+</html>

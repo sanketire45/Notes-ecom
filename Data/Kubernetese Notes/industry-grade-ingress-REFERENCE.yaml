@@ -1,0 +1,293 @@
+# =============================================================================
+#  INDUSTRY-GRADE INGRESS — ANNOTATED REFERENCE  (study file, not for our project)
+# =============================================================================
+#  Goal: show how a REAL company exposes many services through ONE ingress
+#  controller + ONE load balancer, using HOST-based routing, automatic TLS,
+#  and the annotations you'll actually see on the job.
+#
+#  Mental model (keep this in your head the whole way down):
+#      internet
+#         │   DNS: *.shop.example.com  --->  one NLB/ALB (the ingress controller)
+#         ▼
+#      ingress-controller (NGINX)   <-- reads ALL the Ingress objects below
+#         ├─ shop.example.com        -> web-frontend      (the storefront)
+#         ├─ shop.example.com/api    -> api-gateway        (REST for the app)
+#         ├─ checkout.example.com    -> checkout-service   (its own subdomain)
+#         ├─ argocd.example.com      -> argocd-server      (platform tool)
+#         └─ grafana.example.com     -> grafana            (platform tool)
+#
+#  ONE load balancer. Many services. Routed by the Host header (and sometimes
+#  the path). This is the whole point of an ingress controller.
+#
+#  WHAT IS **NOT** HERE (important):
+#    • Kafka, Postgres, Redis, gRPC-to-internal, databases → NOT in an Ingress.
+#      Ingress is Layer-7 HTTP/HTTPS ONLY. Kafka speaks its own TCP protocol,
+#      so it is exposed differently (a TCP LoadBalancer Service, or the ingress
+#      controller's special tcp-services ConfigMap, or an operator like Strimzi).
+#      See the note at the very bottom. Do not expect to "add Kafka to ingress".
+#    • Service-to-service calls INSIDE the cluster (frontend->backend->kafka)
+#      do NOT go through ingress at all — they use ClusterIP + CoreDNS internally.
+#      Ingress is ONLY the front door from the OUTSIDE world.
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# 0) IngressClass — names WHICH controller owns these rules.
+#    A cluster can run several controllers (nginx, alb, traefik). Each Ingress
+#    says `ingressClassName: nginx` so the right controller picks it up.
+#    (Usually installed by the controller's Helm chart; shown here for context.)
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: nginx
+  annotations:
+    ingressclass.kubernetes.io/is-default-class: "true"  # used when none specified
+spec:
+  controller: k8s.io/ingress-nginx
+---
+# -----------------------------------------------------------------------------
+# 1) THE APP INGRESS — the storefront + its API, in the app's own namespace.
+#    Note: an Ingress can only point at Services in ITS OWN namespace, so the
+#    app team owns this file; platform tools (argocd/grafana) get their own
+#    Ingress objects further down, in THEIR namespaces.
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-ingress
+  namespace: shop                      # same ns as web-frontend & api-gateway
+  annotations:
+    # --- TLS automation: cert-manager watches this annotation and automatically
+    #     requests + renews a real Let's Encrypt cert for the hosts in tls: below.
+    #     THIS is what replaces manually buying/installing certs. Huge in industry.
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+
+    # --- force HTTPS: any http:// request gets a 308 redirect to https://
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+
+    # --- allow bigger uploads (default is 1MB; raise for image/file uploads)
+    nginx.ingress.kubernetes.io/proxy-body-size: "25m"
+
+    # --- longer timeouts for slow endpoints (defaults are 60s)
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+
+    # --- basic rate limiting (abuse / cheap DoS protection at the edge)
+    nginx.ingress.kubernetes.io/limit-rps: "20"          # requests/sec per client IP
+
+    # --- security headers added to every response
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Frame-Options: SAMEORIGIN";
+      more_set_headers "X-Content-Type-Options: nosniff";
+spec:
+  ingressClassName: nginx
+
+  # --- TLS block: which hosts get HTTPS, and where the cert is stored.
+  #     cert-manager CREATES the secret `shop-tls` for you (you don't hand-make it).
+  tls:
+    - hosts:
+        - shop.example.com
+      secretName: shop-tls
+
+  rules:
+    # ---- HOST-based: the storefront lives at the root of its own hostname ----
+    - host: shop.example.com
+      http:
+        paths:
+          # most-specific path FIRST: /api goes to the API gateway...
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 80
+          # ...everything else on this host goes to the web frontend.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-frontend
+                port:
+                  number: 80
+---
+# -----------------------------------------------------------------------------
+# 2) A SERVICE ON ITS OWN SUBDOMAIN — checkout.example.com
+#    Why a subdomain instead of shop.example.com/checkout?  Because the app then
+#    lives at its OWN root "/", so none of its links/assets need sub-path
+#    rewriting. This is EXACTLY why argocd/grafana get subdomains too (see below).
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: checkout-ingress
+  namespace: shop
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # --- CORS: allow the storefront origin to call this service from the browser
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "https://shop.example.com"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [checkout.example.com]
+      secretName: checkout-tls
+  rules:
+    - host: checkout.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: checkout-service
+                port:
+                  number: 8080
+---
+# -----------------------------------------------------------------------------
+# 3) PLATFORM TOOL — ArgoCD, on its OWN subdomain, in the argocd namespace.
+#    Separate Ingress (different namespace) but SAME controller + SAME LB.
+#    Lives at "/" of argocd.example.com → no rootpath hacks needed (the whole
+#    reason subdomains beat sub-paths). argocd-server runs --insecure so NGINX
+#    is the single TLS terminator.
+#    Real setups ALSO put this behind SSO (OIDC) and often on an INTERNAL LB /
+#    VPN, because it's a control-plane tool — see the auth annotations.
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-ingress
+  namespace: argocd
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTP"   # argocd is --insecure
+    # --- optional: restrict who can even reach it (office/VPN CIDRs only)
+    nginx.ingress.kubernetes.io/whitelist-source-range: "10.0.0.0/8,192.168.0.0/16"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [argocd.example.com]
+      secretName: argocd-tls
+  rules:
+    - host: argocd.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 80
+---
+# -----------------------------------------------------------------------------
+# 4) PLATFORM TOOL — Grafana, same pattern, monitoring namespace.
+#    Shows that "add another tool" = "add another small Ingress", never another
+#    load balancer.
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana-ingress
+  namespace: monitoring
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [grafana.example.com]
+      secretName: grafana-tls
+  rules:
+    - host: grafana.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 80
+---
+# -----------------------------------------------------------------------------
+# 5) CANARY / BLUE-GREEN — ship v2 to 10% of traffic on the SAME host.
+#    Two Ingress objects for the same host: the "stable" one (section 1) and
+#    this "canary" one. The canary annotations tell NGINX to send a slice of
+#    traffic to api-gateway-v2. Flip the weight up as you gain confidence.
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-api-canary
+  namespace: shop
+  annotations:
+    nginx.ingress.kubernetes.io/canary: "true"
+    nginx.ingress.kubernetes.io/canary-weight: "10"        # 10% to v2
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: shop.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-v2
+                port:
+                  number: 80
+---
+# -----------------------------------------------------------------------------
+# 6) gRPC backend (HTTP/2) — e.g. an internal-ish gRPC API exposed to partners.
+#    Still Layer-7, but you must tell NGINX the backend speaks gRPC.
+# -----------------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grpc-ingress
+  namespace: shop
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/backend-protocol: "GRPC"   # <-- the key line
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [grpc.example.com]
+      secretName: grpc-tls
+  rules:
+    - host: grpc.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-grpc
+                port:
+                  number: 50051
+# =============================================================================
+#  WHY KAFKA (and other non-HTTP) IS NOT ABOVE — read this, it's a real interview Q
+# -----------------------------------------------------------------------------
+#  Ingress = Layer 7, HTTP/HTTPS (and gRPC, which rides HTTP/2). It routes on
+#  hostnames and URL paths — things that only exist in HTTP.
+#
+#  Kafka, Postgres, Redis, MongoDB, raw TCP/UDP have NO hostname or path in
+#  their protocol, so an Ingress literally cannot route them. They are exposed
+#  (when they must be) by one of:
+#    • a Service of `type: LoadBalancer`  → its own L4 NLB (TCP passthrough)
+#    • ingress-nginx's `tcp-services` / `udp-services` ConfigMap (L4 passthrough
+#      through the same controller, by PORT not host)
+#    • an operator (e.g. Strimzi for Kafka) that provisions per-broker listeners
+#    • most commonly: NOT exposed publicly at all — Kafka/DBs stay INTERNAL
+#      (ClusterIP) and are reached only from inside the cluster/VPC.
+#
+#  Interview soundbite:
+#    "Ingress is L7 HTTP/HTTPS, so it routes by host and path. Kafka and databases
+#     speak non-HTTP TCP with no host/path, so they can't go through an HTTP
+#     ingress — you use an L4 LoadBalancer Service, the controller's TCP
+#     passthrough, or an operator, and usually you just keep them internal."
+# =============================================================================

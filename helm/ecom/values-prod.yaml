@@ -1,0 +1,2 @@
+# reserved for a future production environment (separate AWS account / higher replicas)
+# all active overrides live in values-dev.yaml — Jenkins writes image tags there

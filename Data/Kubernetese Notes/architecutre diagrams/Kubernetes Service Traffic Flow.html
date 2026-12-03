@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes — how a request reaches a pod (two flows)</title>
+<style>
+  body{margin:0;background:#ffffff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:26px 30px 44px;max-width:820px;margin:0 auto;}
+  h1{font-size:21px;font-weight:500;margin:0 0 4px}
+  header p{font-size:13px;color:#4b5563;margin:0 0 2px}
+  h2.sec{font-size:16px;font-weight:500;margin:28px 0 4px;padding-bottom:4px;border-bottom:2px solid #e5e7eb}
+  p.note{font-size:12.5px;color:#4b5563;line-height:1.5;margin:6px 0 0}
+  svg{width:100%;height:auto;display:block}
+  .t{font-size:14px;font-weight:500;fill:#1f2937}
+  .th{font-size:14px;font-weight:500;fill:#111827}
+  .ts{font-size:12px;font-weight:400;fill:#4b5563}
+  .c-blue rect{fill:#eff6ff;stroke:#2563eb;stroke-width:1.4}.c-blue text{fill:#1e3a8a}
+  .c-teal rect{fill:#f0fdfa;stroke:#0d9488;stroke-width:1.4}.c-teal text{fill:#134e4a}
+  .c-amber rect{fill:#fffbeb;stroke:#d97706;stroke-width:1.4}.c-amber text{fill:#92400e}
+  .c-green rect{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.4}.c-green text{fill:#14532d}
+  .c-coral rect{fill:#fff1f2;stroke:#e11d48;stroke-width:1.4}.c-coral text{fill:#881337}
+  .c-purple rect{fill:#faf5ff;stroke:#9333ea;stroke-width:1.4}.c-purple text{fill:#6b21a8}
+  .c-gray rect{fill:#f9fafb;stroke:#9ca3af;stroke-width:1.4}.c-gray text{fill:#374151}
+  table{border-collapse:collapse;font-size:12.5px;margin-top:10px;width:100%}
+  th,td{border:1px solid #e5e7eb;padding:6px 9px;text-align:left}
+  th{background:#f9fafb;font-weight:500}
+  @media print{body{padding:0 6mm}@page{size:A3 portrait;margin:8mm}}
+</style>
+</head>
+<body>
+<header>
+  <h1>How a request reaches a pod — two flows</h1>
+  <p>Left column = the request's journey. Right column = how the control plane builds the routing info.</p>
+  <p>Flow 1 = a normal ClusterIP Service (kube-proxy routes). Flow 2 = a headless Service + StatefulSet (DNS hands over pod IPs, client picks).</p>
+</header>
+
+<h2 class="sec">Flow 1 · Normal ClusterIP Service — kube-proxy is in the path</h2>
+<svg viewBox="0 0 680 520" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Normal ClusterIP Service flow with kube-proxy</title>
+<defs><marker id="fa1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-amber"><rect x="24" y="48" width="300" height="50" rx="8"/><text class="t" x="174" y="72" text-anchor="middle">1 · Spring app</text><text class="ts" x="174" y="90" text-anchor="middle">connect to mysql:3306</text></g>
+<g class="c-gray"><rect x="24" y="128" width="300" height="50" rx="8"/><text class="t" x="174" y="152" text-anchor="middle">2 · resolver (inside the pod)</text><text class="ts" x="174" y="170" text-anchor="middle">resolv.conf → ask CoreDNS 10.96.0.10</text></g>
+<g class="c-coral"><rect x="24" y="208" width="300" height="50" rx="8"/><text class="t" x="174" y="232" text-anchor="middle">3 · CoreDNS</text><text class="ts" x="174" y="250" text-anchor="middle">returns the SERVICE IP 10.96.32.46</text></g>
+<g class="c-amber"><rect x="24" y="288" width="300" height="50" rx="8"/><text class="t" x="174" y="312" text-anchor="middle">4 · Spring → 10.96.32.46:8080</text><text class="ts" x="174" y="330" text-anchor="middle">connects to the virtual IP</text></g>
+<g class="c-teal"><rect x="24" y="368" width="300" height="50" rx="8"/><text class="t" x="174" y="392" text-anchor="middle">5 · kube-proxy on the node</text><text class="ts" x="174" y="410" text-anchor="middle">iptables rewrites → a RANDOM pod IP</text></g>
+<g class="c-green"><rect x="24" y="448" width="300" height="50" rx="8"/><text class="t" x="174" y="472" text-anchor="middle">6 · a product pod</text><text class="ts" x="174" y="490" text-anchor="middle">10.244.1.20:8080</text></g>
+<line x1="174" y1="98" x2="174" y2="128" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<line x1="174" y1="178" x2="174" y2="208" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<line x1="174" y1="258" x2="174" y2="288" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<line x1="174" y1="338" x2="174" y2="368" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<line x1="174" y1="418" x2="174" y2="448" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<text x="340" y="118" class="ts">resolve name</text>
+<text x="340" y="198" class="ts">DNS query</text>
+<text x="340" y="278" class="ts">get Service IP</text>
+<text x="340" y="358" class="ts">hit the node rules</text>
+<text x="340" y="438" class="ts">NAT + pick a pod</text>
+<g class="c-blue"><rect x="440" y="180" width="216" height="52" rx="8"/><text class="t" x="548" y="204" text-anchor="middle">controller-manager</text><text class="ts" x="548" y="222" text-anchor="middle">watches pods, builds the list</text></g>
+<g class="c-blue"><rect x="440" y="264" width="216" height="52" rx="8"/><text class="t" x="548" y="288" text-anchor="middle">Endpoints</text><text class="ts" x="548" y="306" text-anchor="middle">pod-A IP · pod-B IP</text></g>
+<line x1="548" y1="232" x2="548" y2="264" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa1)"/>
+<path d="M 440 300 C 380 340, 360 370, 324 393" fill="none" stroke="#9aa0aa" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#fa1)"/>
+<text x="452" y="342" class="ts">these IPs feed</text>
+<text x="452" y="358" class="ts">kube-proxy's rules</text>
+<text x="24" y="512" class="ts">The Service IP 10.96.32.46 is not a real thing — it only exists as kube-proxy's rules on each node.</text>
+</svg>
+<p class="note"><b>In words:</b> the name <code>mysql</code>/<code>product-category</code> resolves to a single fake <b>Service IP</b>. The app connects to it, and <b>kube-proxy</b> (one per node) rewrites that IP to a <b>random</b> real pod IP. The controller-manager keeps the Endpoints list up to date, and kube-proxy turns it into iptables rules.</p>
+
+<h2 class="sec">Flow 2 · Headless Service + StatefulSet — no kube-proxy</h2>
+<svg viewBox="0 0 680 520" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Headless Service with StatefulSet flow, no kube-proxy</title>
+<defs><marker id="fa2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker></defs>
+<g class="c-amber"><rect x="24" y="48" width="300" height="50" rx="8"/><text class="t" x="174" y="72" text-anchor="middle">1 · Spring app</text><text class="ts" x="174" y="90" text-anchor="middle">connect to mysql:3306</text></g>
+<g class="c-gray"><rect x="24" y="128" width="300" height="50" rx="8"/><text class="t" x="174" y="152" text-anchor="middle">2 · resolver (inside the pod)</text><text class="ts" x="174" y="170" text-anchor="middle">resolv.conf → ask CoreDNS 10.96.0.10</text></g>
+<g class="c-coral"><rect x="24" y="208" width="300" height="50" rx="8"/><text class="t" x="174" y="232" text-anchor="middle">3 · CoreDNS (headless)</text><text class="ts" x="174" y="250" text-anchor="middle">returns ALL pod IPs: mysql-0/1/2</text></g>
+<g class="c-gray"><rect x="24" y="288" width="300" height="50" rx="8"/><text class="t" x="174" y="312" text-anchor="middle">4 · Spring picks one</text><text class="ts" x="174" y="330" text-anchor="middle">the client chooses from the list</text></g>
+<g class="c-purple"><rect x="24" y="368" width="300" height="50" rx="8"/><text class="t" x="174" y="392" text-anchor="middle">5 · connect DIRECTLY to the pod</text><text class="ts" x="174" y="410" text-anchor="middle">mysql-0 IP:3306 — no kube-proxy</text></g>
+<g class="c-green"><rect x="24" y="448" width="300" height="50" rx="8"/><text class="t" x="174" y="472" text-anchor="middle">6 · mysql-0 pod</text><text class="ts" x="174" y="490" text-anchor="middle">the specific database pod</text></g>
+<line x1="174" y1="98" x2="174" y2="128" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<line x1="174" y1="178" x2="174" y2="208" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<line x1="174" y1="258" x2="174" y2="288" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<line x1="174" y1="338" x2="174" y2="368" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<line x1="174" y1="418" x2="174" y2="448" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<text x="340" y="118" class="ts">resolve name</text>
+<text x="340" y="198" class="ts">DNS query</text>
+<text x="340" y="278" class="ts">get ALL pod IPs</text>
+<text x="340" y="358" class="ts">client picks one</text>
+<text x="340" y="438" class="ts">straight to the pod</text>
+<g class="c-blue"><rect x="440" y="132" width="216" height="52" rx="8"/><text class="t" x="548" y="156" text-anchor="middle">controller-manager</text><text class="ts" x="548" y="174" text-anchor="middle">watches mysql-0/1/2</text></g>
+<g class="c-blue"><rect x="440" y="216" width="216" height="52" rx="8"/><text class="t" x="548" y="240" text-anchor="middle">Endpoints</text><text class="ts" x="548" y="258" text-anchor="middle">mysql-0/1/2 IPs</text></g>
+<line x1="548" y1="184" x2="548" y2="216" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#fa2)"/>
+<path d="M 440 250 C 390 244, 360 238, 324 233" fill="none" stroke="#9aa0aa" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#fa2)"/>
+<text x="452" y="292" class="ts">these IPs feed</text>
+<text x="452" y="308" class="ts">CoreDNS directly</text>
+<text x="24" y="512" class="ts">No virtual IP, no kube-proxy. To force a specific pod use mysql-0.mysql.ecommerce.svc.cluster.local</text>
+</svg>
+<p class="note"><b>In words:</b> a headless Service has <b>no Service IP</b>. CoreDNS returns <b>all</b> the pod IPs, and the <b>app itself</b> picks one — so it lands on a semi-random replica. That's why, for a database, you address a <b>specific</b> pod by its stable name (<code>mysql-0.mysql…</code>) instead of the bare <code>mysql</code>.</p>
+
+<h2 class="sec">The two side by side</h2>
+<table>
+<tr><th></th><th>Normal ClusterIP</th><th>Headless + StatefulSet</th></tr>
+<tr><td>DNS returns</td><td>one virtual Service IP</td><td>all the pod IPs</td></tr>
+<tr><td>Who load-balances</td><td>kube-proxy (node iptables)</td><td>the client (picks from the list)</td></tr>
+<tr><td>kube-proxy in path?</td><td>Yes</td><td>No</td></tr>
+<tr><td>Reach a specific pod?</td><td>No (random backend)</td><td>Yes — <code>mysql-0.mysql…</code></td></tr>
+<tr><td>Good for</td><td>stateless, interchangeable pods</td><td>databases / distinct-role pods</td></tr>
+</table>
+
+<h2 class="sec">How the routing actually gets built (control-plane side)</h2>
+<p class="note"><b>controller-manager</b> runs the endpoints-controller: it WATCHES all Pods + Services, and for each Service finds the Ready pods matching its <code>selector</code> label, then writes their IPs into an <b>EndpointSlice</b> — the list "these pod IPs sit behind this Service."</p>
+<p class="note"><b>kube-proxy</b> (one per node) WATCHES Services + EndpointSlices and turns them into <b>kernel iptables rules</b>: "packet to Service IP 10.96.32.46 → jump to a chain that DNATs (rewrites the destination) to one of the pod IPs, picked with probability." When pods change, it re-syncs the rules. kube-proxy is a rule-<b>writer</b>, not a packet-mover — the kernel does the rewrite, instantly.</p>
+<p class="note"><b>CoreDNS</b> WATCHES the same Services + EndpointSlices to answer names: a normal Service → its one virtual IP; a headless Service → all the pod IPs. So one source of truth (the EndpointSlice) feeds two consumers — kube-proxy (routing) and CoreDNS (naming). Not redundant: the list is the <b>plan</b>, kube-proxy/CoreDNS are the <b>execution</b>.</p>
+<p class="note"><b>Nobody polls, nobody pushes to pods.</b> etcd rings a doorbell on any change → the api-server streams it to every watcher → each acts on its own. The api-server never commands a pod; the kubelet pulls the pods meant for its node.</p>
+</body>
+</html>

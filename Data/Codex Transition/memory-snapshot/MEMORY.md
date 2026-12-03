@@ -1,0 +1,10 @@
+- [CKA notes dual goal](cka-notes-dual-goal.md) — CKA Masterclass aims at BOTH passing the exam AND a lasting K8s reference/interview asset
+- [User Sanket DevOps goal](user-sanket-devops-goal.md) — Sanket wants god-level DevOps mastery to crack Dublin DevOps jobs; hands-on learner
+- [Teach practical first](teach-practical-first-then-explain.md) — prove concepts by running real commands FIRST, then explain; never assert untested claims
+- [Ecommerce project = DevOps learning vehicle](ecommerce-project-devops-learning-vehicle.md) — Spring ecommerce project used to learn Docker→K8s hands-on; ties to DevOps masterclass standard + Whirlpool interview story
+- [Master Whirlpool CI+CD before KT session](master-whirlpool-cicd-before-kt-session.md) — master BOTH CI (2 yrs hands-on) and CD before a colleague's KT; learn the TYPES of Dublin scenario-based interview questions
+- [Ecommerce DevOps roadmap + Dublin market](ecommerce-devops-roadmap-and-dublin-market.md) — the 10-phase end-to-end project plan (DEVOPS_ROADMAP.md) + researched 2026 Dublin market/interview facts
+- [Kubernetes running notes doc](kubernetes-running-notes-doc.md) — append new K8s learning to Ecommerce-Spring/Kubernetese Notes.md (zero-to-hero revision + masterclass) after substantial chats
+- [K8s one-shot notes doc](k8s-oneshot-notes-doc.md) — incrementally-built Kubernetes revision HTML; extend it only up to Sanket's raw-notes frontier (currently: Deployments; Services next)
+- [K8s commands reference file](kubernetes-commands-file.md) — clean cheat-sheet of every used K8s command (order + description + use) at Ecommerce-Spring/Kubernetes Commands.md; append after each day
+- [Drive through errors, discovery-first](drive-through-errors-discovery-first.md) — let Sanket hit each error/limitation FIRST and decode it; never hand the fix up front; frame every concept by why-it-exists + trade-offs

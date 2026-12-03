@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Architecture Poster — Single Node</title>
+<style>
+  body{margin:0;background:#ffffff;display:flex;flex-direction:column;align-items:center;padding:24px 30px 40px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  svg{max-width:820px;width:100%;height:auto;}
+  .mech{max-width:820px;width:100%;font-size:12.5px;color:#374151;line-height:1.55}
+  .mech h2{font-size:15px;font-weight:500;color:#111827;margin:22px 0 6px;border-bottom:2px solid #e5e7eb;padding-bottom:4px}
+  .mech p{margin:5px 0}
+  .t{font-size:14px;font-weight:500;fill:#1f2937;}
+  .th{font-size:14px;font-weight:500;fill:#111827;}
+  .ts{font-size:12px;font-weight:400;fill:#4b5563;}
+  .c-blue rect,rect.c-blue{fill:#eff6ff;stroke:#2563eb;stroke-width:1.4;}
+  .c-blue text{fill:#1e3a8a;}
+  .c-teal rect,rect.c-teal{fill:#f0fdfa;stroke:#0d9488;stroke-width:1.4;}
+  .c-teal text{fill:#134e4a;}
+  .c-amber rect,rect.c-amber{fill:#fffbeb;stroke:#d97706;stroke-width:1.4;}
+  .c-amber text{fill:#92400e;}
+  .c-green rect,rect.c-green{fill:#f0fdf4;stroke:#16a34a;stroke-width:1.4;}
+  .c-green text{fill:#14532d;}
+  .c-coral rect,rect.c-coral{fill:#fff1f2;stroke:#e11d48;stroke-width:1.4;}
+  .c-coral text{fill:#881337;}
+  @media print{body{padding:0;}@page{size:A3 portrait;margin:10mm;}}
+</style>
+</head>
+<body>
+<svg width="100%" viewBox="0 0 680 1000" role="img" xmlns="http://www.w3.org/2000/svg">
+<title>Corrected single-node Kubernetes architecture</title>
+<desc>The ecom cluster has one node containing the control-plane pods, node agents, and app pods.</desc>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa0aa"/></marker>
+</defs>
+
+<text x="40" y="30" class="th">Kubernetes on kind — the single-node reality</text>
+<text x="40" y="50" class="ts">Your ecom cluster: ONE node wears both hats (control-plane + worker)</text>
+
+<rect x="40" y="62" width="13" height="13" rx="3" class="c-blue"/><text x="58" y="73" class="ts">kube-system pods (brain)</text>
+<rect x="250" y="62" width="13" height="13" rx="3" class="c-teal"/><text x="268" y="73" class="ts">per-node agents</text>
+<rect x="400" y="62" width="13" height="13" rx="3" class="c-amber"/><text x="418" y="73" class="ts">app pods</text>
+
+<rect x="32" y="86" width="616" height="430" rx="10" fill="none" stroke="#b0b4bd" stroke-width="1.5"/>
+<text x="46" y="106" class="th">Cluster: ecom</text>
+<text x="150" y="106" class="ts">one cluster · context kind-ecom</text>
+
+<rect x="44" y="116" width="592" height="392" rx="8" fill="none" stroke="#0d9488" stroke-width="1.5"/>
+<text x="56" y="136" class="ts">Node: ecom-control-plane — the ONLY node (control-plane AND worker in one machine)</text>
+
+<rect x="54" y="146" width="572" height="96" rx="6" fill="none" stroke="#2563eb" stroke-dasharray="4 3"/>
+<text x="62" y="162" class="ts">kube-system pods — the BRAIN, running as pods INSIDE this node</text>
+<g class="c-blue"><rect x="62" y="172" width="108" height="58" rx="6"/><text class="ts" x="116" y="196" text-anchor="middle">api-server</text><text class="ts" x="116" y="213" text-anchor="middle">static pod</text></g>
+<g class="c-blue"><rect x="178" y="172" width="108" height="58" rx="6"/><text class="ts" x="232" y="196" text-anchor="middle">etcd</text><text class="ts" x="232" y="213" text-anchor="middle">static pod</text></g>
+<g class="c-blue"><rect x="294" y="172" width="108" height="58" rx="6"/><text class="ts" x="348" y="196" text-anchor="middle">scheduler</text><text class="ts" x="348" y="213" text-anchor="middle">static pod</text></g>
+<g class="c-blue"><rect x="410" y="172" width="108" height="58" rx="6"/><text class="ts" x="464" y="196" text-anchor="middle">controller-mgr</text><text class="ts" x="464" y="213" text-anchor="middle">static pod</text></g>
+<g class="c-blue"><rect x="526" y="172" width="100" height="58" rx="6"/><text class="ts" x="576" y="196" text-anchor="middle">coredns</text><text class="ts" x="576" y="213" text-anchor="middle">2 pods · DNS</text></g>
+
+<rect x="54" y="250" width="572" height="72" rx="6" fill="none" stroke="#0d9488" stroke-dasharray="4 3"/>
+<text x="62" y="266" class="ts">Per-node components (make it a working node)</text>
+<g class="c-teal"><rect x="62" y="274" width="132" height="40" rx="6"/><text class="ts" x="128" y="290" text-anchor="middle">kubelet</text><text class="ts" x="128" y="306" text-anchor="middle">agent (process)</text></g>
+<g class="c-teal"><rect x="206" y="274" width="132" height="40" rx="6"/><text class="ts" x="272" y="290" text-anchor="middle">kube-proxy</text><text class="ts" x="272" y="306" text-anchor="middle">DaemonSet pod</text></g>
+<g class="c-teal"><rect x="350" y="274" width="132" height="40" rx="6"/><text class="ts" x="416" y="290" text-anchor="middle">containerd</text><text class="ts" x="416" y="306" text-anchor="middle">runtime (process)</text></g>
+<g class="c-teal"><rect x="494" y="274" width="132" height="40" rx="6"/><text class="ts" x="560" y="290" text-anchor="middle">kindnet</text><text class="ts" x="560" y="306" text-anchor="middle">CNI · DaemonSet</text></g>
+
+<rect x="54" y="330" width="572" height="90" rx="6" fill="none" stroke="#d97706" stroke-dasharray="4 3"/>
+<text x="62" y="346" class="ts">Your app pods — namespace default</text>
+<g class="c-amber"><rect x="62" y="354" width="132" height="54" rx="6"/><text class="ts" x="128" y="378" text-anchor="middle">mysql</text><text class="ts" x="128" y="395" text-anchor="middle">1 pod + PVC</text></g>
+<g class="c-amber"><rect x="206" y="354" width="132" height="54" rx="6"/><text class="ts" x="272" y="378" text-anchor="middle">eureka-server</text><text class="ts" x="272" y="395" text-anchor="middle">1 pod</text></g>
+<g class="c-amber"><rect x="350" y="354" width="132" height="54" rx="6"/><text class="ts" x="416" y="378" text-anchor="middle">product-category</text><text class="ts" x="416" y="395" text-anchor="middle">2 pods</text></g>
+<g class="c-amber"><rect x="494" y="354" width="132" height="54" rx="6"/><text class="ts" x="560" y="378" text-anchor="middle">order-service</text><text class="ts" x="560" y="395" text-anchor="middle">1 pod</text></g>
+
+<text x="62" y="440" class="ts">One machine, both roles. Single-node → kind REMOVES the control-plane taint so app pods run here too.</text>
+<text x="62" y="458" class="ts">You verified this: kubectl get pods -n kube-system lists etcd-ecom-control-plane, kube-apiserver-…,</text>
+<text x="62" y="476" class="ts">kube-scheduler-… — the brain, as pods, right here. Multi-node splits these onto separate machines.</text>
+
+<rect x="32" y="528" width="616" height="66" rx="8" fill="none" stroke="#b0b4bd"/>
+<text x="46" y="550" class="th">The fix vs the old poster</text>
+<text x="46" y="570" class="ts">Old poster drew "control plane" as a box OUTSIDE the node. Correct: it's pods INSIDE the single node.</text>
+<text x="46" y="586" class="ts">Brain and worker are distinct ROLES but on one machine here — they separate only in multi-node.</text>
+
+<text x="40" y="624" class="th">Stateful storage: how MySQL keeps its data</text>
+<g class="c-green"><rect x="40" y="636" width="120" height="52" rx="6"/><text class="ts" x="100" y="658" text-anchor="middle">Pod: mysql</text><text class="ts" x="100" y="675" text-anchor="middle">the DB</text></g>
+<g class="c-green"><rect x="200" y="636" width="120" height="52" rx="6"/><text class="ts" x="260" y="658" text-anchor="middle">PVC: mysql-pvc</text><text class="ts" x="260" y="675" text-anchor="middle">claim · namespaced</text></g>
+<g class="c-green"><rect x="360" y="636" width="120" height="52" rx="6"/><text class="ts" x="420" y="658" text-anchor="middle">PV (auto)</text><text class="ts" x="420" y="675" text-anchor="middle">volume · cluster</text></g>
+<g class="c-green"><rect x="520" y="636" width="120" height="52" rx="6"/><text class="ts" x="580" y="658" text-anchor="middle">disk</text><text class="ts" x="580" y="675" text-anchor="middle">kind local · EKS EBS</text></g>
+<line x1="160" y1="662" x2="200" y2="662" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="320" y1="662" x2="360" y2="662" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="480" y1="662" x2="520" y2="662" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="40" y="708" class="ts">Pod is mortal; PVC + PV outlive it → data survives restarts.</text>
+
+<text x="40" y="740" class="th">Service discovery: how services find each other</text>
+<g class="c-coral"><rect x="40" y="752" width="120" height="52" rx="6"/><text class="ts" x="100" y="774" text-anchor="middle">Pod: order</text><text class="ts" x="100" y="791" text-anchor="middle">caller</text></g>
+<g class="c-coral"><rect x="200" y="752" width="120" height="52" rx="6"/><text class="ts" x="260" y="774" text-anchor="middle">CoreDNS</text><text class="ts" x="260" y="791" text-anchor="middle">name to IP</text></g>
+<g class="c-coral"><rect x="360" y="752" width="120" height="52" rx="6"/><text class="ts" x="420" y="774" text-anchor="middle">Service</text><text class="ts" x="420" y="791" text-anchor="middle">ClusterIP</text></g>
+<g class="c-coral"><rect x="520" y="752" width="120" height="52" rx="6"/><text class="ts" x="580" y="774" text-anchor="middle">product pods</text><text class="ts" x="580" y="791" text-anchor="middle">x2</text></g>
+<line x1="160" y1="778" x2="200" y2="778" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="320" y1="778" x2="360" y2="778" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="480" y1="778" x2="520" y2="778" stroke="#9aa0aa" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="40" y="824" class="ts">order → CoreDNS (10.96.0.10) → mysql Service IP → kube-proxy → a live mysql pod.</text>
+
+<text x="40" y="856" class="th">Namespaced vs cluster-scoped</text>
+<rect x="34" y="868" width="300" height="92" rx="8" fill="none" stroke="#b0b4bd"/>
+<text x="48" y="888" class="t">Namespaced — live in a namespace</text>
+<text x="48" y="910" class="ts">Pod · Deployment · ReplicaSet · Service</text>
+<text x="48" y="930" class="ts">ConfigMap · Secret · PVC · Ingress</text>
+<rect x="346" y="868" width="300" height="92" rx="8" fill="none" stroke="#b0b4bd"/>
+<text x="360" y="888" class="t">Cluster-scoped — no namespace</text>
+<text x="360" y="910" class="ts">Node · PersistentVolume · StorageClass</text>
+<text x="360" y="930" class="ts">Namespace itself · ClusterRole</text>
+</svg>
+<div class="mech">
+<h2>How a change flows (the mechanism)</h2>
+<p><b>you → api-server</b> (authenticate → RBAC → admission → validate) <b>→ etcd</b> (stores it + RINGS the doorbell — it never compares) <b>→ controllers</b> compare desired vs actual and build <b>Deployment → ReplicaSet → Pod</b> <b>→ scheduler</b> picks a node <b>→ kubelet + containerd + CNI</b> make the pod real (config from ConfigMap/Secret, storage from PVC) <b>→ endpoints-controller + kube-proxy + CoreDNS</b> wire the networking.</p>
+<p><b>Two rules:</b> everyone WATCHES the api-server (event-driven, no polling), and the api-server never pushes to pods — the kubelet pulls. A <b>Pod = ONE IP</b> (its containers share it via the pause container, told apart by port). A <b>Service IP is virtual</b> — it exists only as kube-proxy's iptables rules on each node.</p>
+<p><b>Object vs real:</b> a Pod object in etcd mirrors a REAL pod on a node — <code>status.podIP</code> is the actual IP the CNI assigned. Deployment/Service objects are just records controllers act on.</p>
+</div>
+</body>
+</html>

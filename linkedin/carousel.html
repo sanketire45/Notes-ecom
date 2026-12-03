@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>CartOps — LinkedIn Carousel</title>
+<style>
+  @page { size: 1080px 1350px; margin: 0; }
+
+  :root {
+    --bg:        #0B1220;
+    --bg2:       #0F1829;
+    --card:      #141F33;
+    --card2:     #1A273D;
+    --line:      #26354F;
+    --ink:       #EAF1FA;
+    --mute:      #8EA0BC;
+    --dim:       #64758F;
+    --aws:       #FF9A1F;
+    --k8s:       #51A2FF;
+    --green:     #3FD16B;
+    --purple:    #A98BFF;
+    --red:       #FF6B6B;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .slide {
+    width: 1080px;
+    height: 1350px;
+    position: relative;
+    background: var(--bg);
+    padding: 76px 72px 88px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+
+  /* ambient glow */
+  .slide::before {
+    content:"";
+    position:absolute; top:-320px; right:-280px;
+    width:760px; height:760px; border-radius:50%;
+    background: radial-gradient(circle, rgba(81,162,255,.13) 0%, rgba(81,162,255,0) 70%);
+    pointer-events:none;
+  }
+  .slide::after {
+    content:"";
+    position:absolute; bottom:-340px; left:-260px;
+    width:720px; height:720px; border-radius:50%;
+    background: radial-gradient(circle, rgba(255,154,31,.10) 0%, rgba(255,154,31,0) 70%);
+    pointer-events:none;
+  }
+
+  .eyebrow {
+    font-size: 23px; font-weight: 700; letter-spacing: .20em;
+    text-transform: uppercase; color: var(--k8s);
+    display:flex; align-items:center; gap:14px;
+    position: relative; z-index:2;
+  }
+  .eyebrow .bar { width:40px; height:4px; background:var(--k8s); border-radius:2px; }
+
+  h1 { font-size: 104px; font-weight: 800; letter-spacing:-.035em; color: var(--ink); line-height:1; }
+  h2 { font-size: 58px; font-weight: 800; letter-spacing:-.025em; color: var(--ink); line-height:1.08; }
+
+  .lede { font-size: 31px; line-height:1.48; color: var(--mute); font-weight:450; }
+  .lede b { color: var(--ink); font-weight:700; }
+
+  .body-col { flex:1; display:flex; flex-direction:column; position:relative; z-index:2; }
+
+  .foot {
+    position:absolute; left:72px; right:72px; bottom:44px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:22px; color:var(--dim); font-weight:600; z-index:3;
+  }
+  .foot .repo { color:var(--mute); }
+
+  /* ---------- flow nodes ---------- */
+  .node {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-left: 7px solid var(--k8s);
+    border-radius: 15px;
+    padding: 18px 26px;
+    display:flex; align-items:center; gap:22px;
+  }
+  .node .t { font-size:33px; font-weight:700; color:var(--ink); line-height:1.2; }
+  .node .s { font-size:23px; color:var(--mute); margin-top:5px; line-height:1.3; }
+  .node .num {
+    flex:0 0 52px; height:52px; border-radius:11px;
+    background: rgba(81,162,255,.14); color:var(--k8s);
+    font-size:26px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .node.aws  { border-left-color: var(--aws); }
+  .node.aws .num { background: rgba(255,154,31,.14); color: var(--aws); }
+  .node.grn  { border-left-color: var(--green); }
+  .node.grn .num { background: rgba(63,209,107,.14); color: var(--green); }
+  .node.pur  { border-left-color: var(--purple); }
+  .node.pur .num { background: rgba(169,139,255,.16); color: var(--purple); }
+
+  .arrow { text-align:center; color:var(--dim); font-size:26px; line-height:1; margin:5px 0; }
+
+  .split { display:flex; gap:18px; }
+  .split > .node { flex:1; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    background: linear-gradient(135deg, rgba(255,154,31,.13), rgba(255,154,31,.04));
+    border:2px solid rgba(255,154,31,.38);
+    border-radius:17px; padding:28px 32px;
+    display:flex; align-items:center; gap:26px;
+  }
+  .callout .big { font-size:62px; font-weight:800; color:var(--aws); letter-spacing:-.03em; line-height:1; white-space:nowrap; }
+  .callout .txt { font-size:27px; color:var(--ink); font-weight:600; line-height:1.34; }
+  .callout.blue { background:linear-gradient(135deg, rgba(81,162,255,.13), rgba(81,162,255,.04)); border-color:rgba(81,162,255,.38); }
+  .callout.blue .big { color:var(--k8s); }
+  .callout.grn  { background:linear-gradient(135deg, rgba(63,209,107,.13), rgba(63,209,107,.04)); border-color:rgba(63,209,107,.36); }
+  .callout.grn .big { color:var(--green); }
+
+  /* ---------- chips ---------- */
+  .chips { display:flex; flex-wrap:wrap; gap:13px; }
+  .chip {
+    background:var(--card); border:2px solid var(--line);
+    border-radius:999px; padding:13px 25px;
+    font-size:25px; font-weight:650; color:var(--ink);
+  }
+  .chip.a { border-color:rgba(255,154,31,.5); color:var(--aws); }
+  .chip.k { border-color:rgba(81,162,255,.5); color:var(--k8s); }
+  .chip.g { border-color:rgba(63,209,107,.45); color:var(--green); }
+  .chip.p { border-color:rgba(169,139,255,.5); color:var(--purple); }
+
+  /* ---------- stage (CI/CD) ---------- */
+  .stage {
+    background:var(--card); border:2px solid var(--line);
+    border-radius:16px; padding:22px 28px;
+  }
+  .stage .hd { display:flex; align-items:center; gap:18px; }
+  .stage .ic {
+    flex:0 0 50px; height:50px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:25px; font-weight:800;
+  }
+  .stage .nm { font-size:34px; font-weight:750; color:var(--ink); }
+  .stage .items { display:flex; flex-wrap:wrap; gap:11px; margin-top:18px; }
+  .stage .it {
+    background:var(--bg2); border:1.5px solid var(--line); border-radius:9px;
+    padding:10px 17px; font-size:22px; color:var(--mute); font-weight:600;
+  }
+  .s-red .ic { background:rgba(255,107,107,.15); color:var(--red); }
+  .s-blu .ic { background:rgba(81,162,255,.15); color:var(--k8s); }
+  .s-grn .ic { background:rgba(63,209,107,.15); color:var(--green); }
+
+  /* ---------- problem / solution ---------- */
+  .ps { display:flex; flex-direction:column; gap:17px; }
+  .pitem {
+    background:var(--card); border:2px solid var(--line);
+    border-radius:16px; padding:23px 27px;
+  }
+  .pitem .p {
+    font-size:25px; color:var(--red); font-weight:700;
+    display:flex; align-items:flex-start; gap:12px; line-height:1.28;
+  }
+  .pitem .p .x { font-size:23px; flex:0 0 auto; }
+  .pitem .s {
+    font-size:27px; color:var(--ink); font-weight:600; margin-top:12px;
+    padding-left:34px; line-height:1.36;
+    position:relative;
+  }
+  .pitem .s::before {
+    content:"→"; position:absolute; left:0; top:0;
+    color:var(--green); font-weight:800;
+  }
+
+  /* ---------- proof screenshots ---------- */
+  .shot { border:2px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card); }
+  .shot img { width:100%; display:block; }
+  .shot .cap {
+    font-size:24px; font-weight:700; color:var(--ink);
+    padding:17px 24px; display:flex; align-items:center; gap:13px;
+    border-bottom:2px solid var(--line); background:var(--card2);
+  }
+  .dot { width:11px; height:11px; border-radius:50%; background:var(--green); flex:0 0 auto; }
+
+  /* ---------- final ---------- */
+  .center { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:40px; position:relative; z-index:2; }
+  .repo-box {
+    background:var(--card); border:2px solid rgba(81,162,255,.42);
+    border-radius:18px; padding:34px 48px;
+  }
+  .repo-box .lbl { font-size:22px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); font-weight:700; }
+  .repo-box .url { font-size:39px; font-weight:750; color:var(--k8s); margin-top:13px; letter-spacing:-.015em; }
+
+  .statrow { display:flex; gap:16px; }
+  .stat { background:var(--card); border:2px solid var(--line); border-radius:15px; padding:22px 28px; text-align:center; flex:1; }
+  .stat .v { font-size:46px; font-weight:800; color:var(--aws); letter-spacing:-.03em; line-height:1; }
+  .stat .l { font-size:21px; color:var(--mute); margin-top:9px; font-weight:600; line-height:1.25; }
+
+  .swipe {
+    display:inline-flex; align-items:center; gap:13px;
+    background:rgba(81,162,255,.11); border:2px solid rgba(81,162,255,.34);
+    border-radius:999px; padding:15px 29px;
+    font-size:25px; font-weight:700; color:var(--k8s);
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 1 — HOOK ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>Platform Engineering · AWS EKS</div>
+  <div class="body-col" style="justify-content:center; gap:34px; padding-bottom:40px;">
+    <div>
+      <h1>CartOps</h1>
+      <div style="width:132px;height:7px;background:var(--aws);border-radius:4px;margin-top:26px;"></div>
+    </div>
+    <div class="lede" style="font-size:35px;">
+      A production-grade, event-driven e-commerce platform on <b>Amazon EKS</b> — built the way real <b>SRE / DevOps</b> teams run software.
+    </div>
+    <div class="lede" style="font-size:27px;color:var(--dim);">
+      Most microservices repos stop at the code.<br/>This one goes all the way to production.
+    </div>
+    <div class="chips" style="margin-top:8px;">
+      <span class="chip a">Terraform</span>
+      <span class="chip k">Kubernetes</span>
+      <span class="chip">Spring Boot</span>
+      <span class="chip g">Argo CD</span>
+      <span class="chip">Jenkins</span>
+      <span class="chip p">KEDA</span>
+      <span class="chip a">Amazon SQS</span>
+      <span class="chip">OpenTelemetry</span>
+      <span class="chip g">Prometheus</span>
+      <span class="chip">Grafana</span>
+    </div>
+    <div style="margin-top:14px;"><span class="swipe">Swipe to see the architecture →</span></div>
+  </div>
+  <div class="foot"><span>01 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 2 — SYNC REQUEST PATH ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>01 · The Request Path</div>
+  <div class="body-col" style="gap:20px;">
+    <h2 style="margin-top:16px;">How a browser request<br/>becomes a database write</h2>
+    <div style="display:flex;flex-direction:column;">
+      <div class="node"><div class="num">1</div><div><div class="t">Internet user</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node aws"><div class="num">2</div><div><div class="t">AWS Network Load Balancer</div><div class="s">internet-facing, provisioned by the LB Controller</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node"><div class="num">3</div><div><div class="t">ingress-nginx controller</div><div class="s">path routing — <b>/</b> → frontend · <b>/api/*</b> → services</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="split">
+        <div class="node grn"><div><div class="t">product-<br/>category</div><div class="s">2 replicas · HPA</div></div></div>
+        <div class="node grn"><div><div class="t">order-<br/>service</div><div class="s">2 replicas · HPA</div></div></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="node pur"><div class="num">4</div><div><div class="t">MySQL 8 — StatefulSet</div><div class="s">EBS gp3 · schema versioned by Flyway</div></div></div>
+    </div>
+    <div class="callout blue">
+      <div class="big">Eureka</div>
+      <div class="txt">Service discovery + <b>OpenFeign</b> — services call each other <b>by name</b>, never by IP.</div>
+    </div>
+  </div>
+  <div class="foot"><span>02 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 3 — ASYNC / KEDA ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>02 · The Event Path</div>
+  <div class="body-col" style="gap:26px;">
+    <h2 style="margin-top:26px;">Orders don't block on<br/>sending notifications</h2>
+    <div style="display:flex;flex-direction:column;">
+      <div class="node grn"><div class="num">1</div><div><div class="t">order-service</div><div class="s">publishes an event the moment an order is placed</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node aws"><div class="num">2</div><div><div class="t">Amazon SQS — <span style="color:var(--aws)">order-events</span></div><div class="s">durable queue + dead-letter queue for poison messages</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node pur"><div class="num">3</div><div><div class="t">KEDA reads queue depth</div><div class="s">polls <b>ApproximateNumberOfMessages</b> every 30s</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node"><div class="num">4</div><div><div class="t">notification-worker</div><div class="s">@SqsListener → writes notification_db</div></div></div>
+    </div>
+    <div class="callout">
+      <div class="big">0 → 5</div>
+      <div class="txt">Pods scale from <b>zero</b> on an empty queue. Plain HPA can't do this — its floor is 1 replica, running 24/7.</div>
+    </div>
+    <div class="callout grn">
+      <div class="big">IRSA</div>
+      <div class="txt">Every pod assumes <b>its own IAM role</b>. Zero static AWS keys anywhere in the cluster.</div>
+    </div>
+  </div>
+  <div class="foot"><span>03 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 4 — CI/CD ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>03 · Delivery Pipeline</div>
+  <div class="body-col" style="gap:17px;">
+    <h2 style="margin-top:14px;">A commit reaches the cluster<br/>without anyone running kubectl</h2>
+
+    <div class="stage s-red">
+      <div class="hd"><div class="ic">1</div><div class="nm">Jenkins CI — security gates first</div></div>
+      <div class="items">
+        <span class="it">Validate params</span>
+        <span class="it">Trivy filesystem scan</span>
+        <span class="it">OWASP dependency check</span>
+        <span class="it">SonarQube quality gate</span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="stage s-blu">
+      <div class="hd"><div class="ic">2</div><div class="nm">Build &amp; publish — in parallel</div></div>
+      <div class="items">
+        <span class="it">5 services built concurrently</span>
+        <span class="it">BuildKit layer cache</span>
+        <span class="it">Push to Amazon ECR</span>
+        <span class="it">Tagged :git-sha — never :latest</span>
+      </div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="stage s-grn">
+      <div class="hd"><div class="ic">3</div><div class="nm">Argo CD — GitOps continuous delivery</div></div>
+      <div class="items">
+        <span class="it">CI commits the new tag to Git</span>
+        <span class="it">Argo CD detects drift</span>
+        <span class="it">helm upgrade</span>
+        <span class="it">Self-heal + app-of-apps</span>
+      </div>
+    </div>
+
+    <div class="callout blue" style="margin-top:4px;">
+      <div class="big">Git</div>
+      <div class="txt"><b>Git is the only source of truth.</b> Rollback is a revert, not a frantic kubectl at 2am.</div>
+    </div>
+  </div>
+  <div class="foot"><span>04 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 5 — OBSERVABILITY ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>04 · Observability</div>
+  <div class="body-col" style="gap:24px;">
+    <h2 style="margin-top:26px;">Metrics, logs and traces —<br/>one collector, three backends</h2>
+    <div style="display:flex;flex-direction:column;">
+      <div class="node grn"><div><div class="t">Spring Boot services</div><div class="s">auto-instrumented — no code changes per service</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="node pur"><div><div class="t">OpenTelemetry Collector</div><div class="s">vendor-neutral — swap a backend without touching the apps</div></div></div>
+      <div class="arrow">↓</div>
+      <div class="split">
+        <div class="node"><div><div class="t" style="font-size:28px;">Prometheus</div><div class="s">metrics</div></div></div>
+        <div class="node"><div><div class="t" style="font-size:28px;">Tempo</div><div class="s">traces</div></div></div>
+        <div class="node"><div><div class="t" style="font-size:28px;">Elastic</div><div class="s">logs</div></div></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="split">
+        <div class="node aws"><div><div class="t">Grafana + Kibana</div><div class="s">dashboards &amp; log search</div></div></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="node aws"><div><div class="t">Alertmanager → Slack</div><div class="s">routed by severity, grouped to kill alert noise</div></div></div>
+    </div>
+    <div class="callout">
+      <div class="big">SLO</div>
+      <div class="txt">Alerts fire on <b>error-budget burn rate</b> — not on raw CPU. You get paged when users are actually hurting.</div>
+    </div>
+  </div>
+  <div class="foot"><span>05 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 6 — HARD PROBLEMS ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>05 · What I Actually Learned</div>
+  <div class="body-col" style="gap:22px;">
+    <h2 style="margin-top:24px;">Four problems you only hit<br/>by breaking it yourself</h2>
+    <div class="ps">
+      <div class="pitem">
+        <div class="p"><span class="x">✕</span><span>Deploy went green in CI, users got 502s</span></div>
+        <div class="s">Readiness probe passed at <b>3s</b> while the app needed <b>60s</b>. A <b>startupProbe</b> now gates traffic until it's truly ready.</div>
+      </div>
+      <div class="pitem">
+        <div class="p"><span class="x">✕</span><span>Idle workers billed around the clock</span></div>
+        <div class="s"><b>KEDA</b> scales the consumer to <b>zero</b> on an empty queue, then back to 5 under load.</div>
+      </div>
+      <div class="pitem">
+        <div class="p"><span class="x">✕</span><span>terraform destroy left orphaned KMS keys</span></div>
+        <div class="s">Resources with <b>deletion windows live outside tfstate</b> — created once, referenced by data source.</div>
+      </div>
+      <div class="pitem">
+        <div class="p"><span class="x">✕</span><span>A pod could reach any AWS service it liked</span></div>
+        <div class="s"><b>IRSA per workload</b> + default-deny <b>NetworkPolicy</b>. Each pod gets exactly the access it needs.</div>
+      </div>
+    </div>
+    <div class="callout grn" style="margin-top:4px;">
+      <div class="txt" style="font-size:28px;">Every one of these came from an <b>actual failure</b> in my own cluster — not from a tutorial.</div>
+    </div>
+  </div>
+  <div class="foot"><span>06 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 7 — PROOF ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>06 · It Actually Runs</div>
+  <div class="body-col" style="justify-content:space-between; padding-top:22px; padding-bottom:10px;">
+
+    <h2>Live cluster, real numbers</h2>
+
+    <div class="shot">
+      <div class="cap"><span class="dot"></span>Grafana — SLO dashboard · <b style="color:var(--green)">product-category</b></div>
+      <img src="assets/slo-stats.png" alt="99.915% availability, 83% error budget remaining, burn rate 0.67"/>
+    </div>
+
+    <div class="shot">
+      <div class="cap"><span class="dot"></span>Amazon EKS — workload status · cluster <b style="color:var(--k8s)">ecom</b></div>
+      <img src="assets/eks-tight.png" alt="61 pods, 7 daemonsets, 33 deployments — all Running"/>
+    </div>
+
+    <div class="shot">
+      <div class="cap"><span class="dot" style="background:var(--aws)"></span>Alertmanager → Slack — an SLO burn alert firing</div>
+      <img src="assets/slack-alert.png" alt="Slack alert: product-category availability SLO is burning"/>
+    </div>
+
+    <div class="callout grn" style="padding:20px 28px;">
+      <div class="txt" style="font-size:25px;">
+        <b>99.915%</b> availability · <b>83%</b> error budget left · burn rate <b>0.67</b> — and the alert still reached Slack when it drifted.
+      </div>
+    </div>
+
+  </div>
+  <div class="foot"><span>07 / 08</span><span class="repo">github.com/sanketire45/CartOps</span></div>
+</div>
+
+<!-- ══════════ 8 — CTA ══════════ -->
+<div class="slide">
+  <div class="eyebrow"><span class="bar"></span>Open Source</div>
+  <div class="center">
+    <div>
+      <h2 style="font-size:66px;">Built it. Broke it.<br/>Fixed it. Documented it.</h2>
+    </div>
+    <div class="lede" style="max-width:800px;">
+      Full Terraform, Helm charts, Jenkins pipeline, Argo CD manifests and the architecture diagram — all in the repo.
+    </div>
+    <div class="statrow" style="width:100%;">
+      <div class="stat"><div class="v">5</div><div class="l">microservices<br/>on EKS</div></div>
+      <div class="stat"><div class="v">0→5</div><div class="l">event-driven<br/>autoscaling</div></div>
+      <div class="stat"><div class="v">100%</div><div class="l">infrastructure<br/>as code</div></div>
+    </div>
+    <div class="repo-box">
+      <div class="lbl">Read the full breakdown</div>
+      <div class="url">github.com/sanketire45/CartOps</div>
+    </div>
+    <div class="lede" style="font-size:27px;color:var(--dim);">
+      Feedback welcome — especially if you run this stack in production.
+    </div>
+  </div>
+  <div class="foot"><span>08 / 08</span><span class="repo">⭐ Star the repo if it's useful</span></div>
+</div>
+
+</body>
+</html>
